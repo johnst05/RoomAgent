@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RoomAgent · Room shortlist</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/ui.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-4-7 4Z"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 14v5q0 2 2 2h12q2 0 2-2v-5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="i-place" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><path d="M11 13a6 6 0 1 1 3 2l-6 6H3v-5l3-3h2l1-1Z"/><circle cx="16.5" cy="7.5" r="1"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M20 10V7H5a2 2 0 0 1 0-4h12v4M3 5v13a2 2 0 0 0 2 2h15v-4m1-5h-5a2 2 0 0 0 0 5h5Z"/></symbol>
+  </svg>
+
+  <header>
+    <div class="shell header-row">
+      <div class="brand">
+        <svg width="39" height="39" viewBox="0 0 40 40" aria-hidden="true">
+          <rect x="1" y="1" width="38" height="38" rx="12" fill="#11584e"/>
+          <path d="M8 19 20 9l12 10M11 17v13h6v-7a3 3 0 1 1 6 0v7h6V17" fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="29" cy="10" r="2.5" fill="#ffb66b"/>
+        </svg>
+        RoomAgent
+      </div>
+      <nav aria-label="Main">
+        <a href="#shortlist" id="navRooms" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg>Shortlist</a>
+        <a href="#viewings" id="navCalendar"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>Viewings<span id="eventCount" hidden></span></a>
+      </nav>
+      <div class="header-actions">
+        <span class="local"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>Local only</span>
+        <button class="secondary" data-action="preferences"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>Preferences</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell" id="main" tabindex="-1">
+    <noscript>RoomAgent needs JavaScript to show and update your local workspace.</noscript>
+    <div id="feedback" role="status" aria-live="polite" aria-atomic="true"></div>
+    <div id="error" role="alert" tabindex="-1"></div>
+    <div id="zoneWarning" class="callout" hidden></div>
+    <section class="hero" aria-labelledby="pageTitle">
+      <div class="intro">
+        <h1 id="pageTitle" tabindex="-1">Room shortlist</h1>
+        <div id="summary" class="inline">Opening your workspace…</div>
+        <div class="inline" id="roomActions">
+          <button data-action="single"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add listing</button>
+          <button class="secondary" data-action="import"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Import</button>
+        </div>
+        <button id="busyButton" data-action="busy" hidden><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add busy time</button>
+      </div>
+      <img src="/street.svg" class="street" alt="">
+    </section>
+
+    <section id="shortlistPanel" aria-label="Saved rooms">
+      <div class="toolbar">
+        <div id="filters" role="group" aria-label="Filter rooms">
+          <button data-filter="all" aria-pressed="true">All rooms <span>0</span></button>
+          <button data-filter="match" aria-pressed="false">Matches <span>0</span></button>
+          <button data-filter="review" aria-pressed="false">Needs review <span>0</span></button>
+          <button data-filter="excluded" aria-pressed="false">Excluded <span>0</span></button>
+        </div>
+        <label class="search">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <input id="search" type="search" aria-label="Search by title, area or notes" placeholder="Search rooms" maxlength="150">
+        </label>
+      </div>
+      <div class="sr-only" id="count" role="status" aria-atomic="true"></div>
+      <div id="listings"></div>
+      <div id="empty" class="empty" hidden>
+        <span class="emblem"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg></span>
+        <h2>Your shortlist is empty</h2>
+        <p>Add a listing to compare monthly costs, draft an enquiry and plan a viewing.</p>
+        <button class="secondary" data-action="samples">Try 4 example rooms<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      </div>
+      <div id="noResults" class="empty" hidden>
+        <h2>No rooms match these filters</h2>
+        <button class="secondary" data-action="clear">Clear search and filters</button>
+      </div>
+    </section>
+    <section id="calendarPanel" aria-label="Viewing schedule" hidden>
+      <p class="hint">Only times you enter here are checked for conflicts. Manage changes in any other calendar separately.</p>
+      <div id="schedule"></div>
+    </section>
+  </main>
+  <footer class="shell">
+    <span>RoomAgent 0.2.0</span>
+    <span>Stored on this device. No automatic messages or bookings.</span>
+    <button class="plain" data-action="privacy">Data &amp; privacy</button>
+  </footer>
+
+  <dialog id="editor" aria-labelledby="editorTitle">
+    <div class="dialog-head">
+      <h2 id="editorTitle" tabindex="-1"></h2>
+      <button data-action="close" aria-label="Close dialog" class="plain close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <div id="dialogError" role="alert" tabindex="-1"></div>
+    <div id="dialogStatus" role="status" aria-atomic="true"></div>
+    <div id="body"></div>
+  </dialog>
+
+  <template id="listingForm">
+    <form class="grid" id="listing">
+      <label class="wide">Listing title <input name="title" required maxlength="150" autofocus placeholder="e.g. Bright double room"></label>
+      <label>Area <input name="area" maxlength="150"></label>
+      <label>Listing link <input name="url" type="url" maxlength="1500" placeholder="https://"></label>
+      <label>Rent <span class="currency"></span><input name="rent" type="number" required min="0" step="0.01" max="100000"></label>
+      <label>Rent period <select name="period"><option value="monthly">Monthly</option><option value="weekly">Weekly</option></select></label>
+      <label>Extra costs per month <span class="currency"></span><input name="bills" type="number" min="0" max="100000" step="0.01" placeholder="Unknown" aria-describedby="costHelp"></label>
+      <label>Deposit <span class="currency"></span><input name="deposit" type="number" min="0" max="100000" step="0.01" placeholder="Unknown"></label>
+      <p class="wide hint" id="costHelp">Only title and rent are required. Leave unknown costs blank. Enter 0 if all bills are included.</p>
+      <label class="wide">Commute (minutes) <input name="commute" type="number" min="0" max="1440" step="0.01" placeholder="Unknown"></label>
+      <label class="wide">Notes <textarea name="notes" rows="2" maxlength="1000"></textarea></label>
+      <div class="wide controls"><button type="button" class="secondary" data-action="close">Cancel</button><button id="saveListing">Add listing</button></div>
+    </form>
+  </template>
+
+  <template id="preferencesForm">
+    <form class="grid" data-submit="preferences">
+      <label>Monthly budget <input type="number" name="budget" min="0" step="0.01" max="100000" required></label>
+      <label>Currency <select name="currency" aria-describedby="currencyHelp"></select></label>
+      <p class="wide hint" id="currencyHelp">One currency for all rooms. Changing the label does not convert amounts.</p>
+      <label>Max commute (minutes) <input type="number" name="commute" min="0" step="0.01" max="1440" required></label>
+      <label>Time zone <input name="timezone" maxlength="80" list="zones" required aria-describedby="timeHelp"></label>
+      <datalist id="zones"><option value="UTC"></option><option value="Europe/London"></option></datalist>
+      <p id="timeHelp" class="wide hint">Enter a zone such as Europe/London, Asia/Kolkata or UTC. This sets how viewing times are entered and displayed.</p>
+      <label class="wide">Preferred areas <input name="preferred" maxlength="300" placeholder="Separate with commas"></label>
+      <label class="wide">Excluded areas <input name="excluded" maxlength="300" placeholder="Separate with commas"></label>
+      <label class="wide">Name for enquiries (optional) <input name="name" maxlength="80"></label>
+      <div class="wide controls"><button type="button" class="secondary" data-action="close">Cancel</button><button>Save preferences</button></div>
+    </form>
+  </template>
+
+  <template id="importForm">
+    <form data-submit="import">
+      <label>Choose a CSV or JSON file (optional) <input type="file" id="fileInput" accept=".json,.csv,application/json,text/csv"></label>
+      <label>Format <select name="format"><option value="csv">CSV</option><option value="json">JSON</option></select></label>
+      <label>Paste or review data <textarea name="input" rows="5" required maxlength="60000" aria-describedby="importHelp" placeholder="title,area,rent,period,bills,commute,deposit,url,notes"></textarea></label>
+      <p id="importHelp" class="hint">Include title and rent. Use weekly or monthly for period (monthly if omitted). Leave unknown costs blank. Up to 100 rooms and 60,000 characters.</p>
+      <details>
+        <summary>View examples</summary>
+        <pre>title,area,rent,period,bills,commute,deposit,url,notes
+Loft,North End,500,monthly,0,18,,,Top floor</pre>
+        <pre>[{"title":"Loft","rent":500,"bills":0}]</pre>
+      </details>
+      <div class="controls"><button>Import listings</button></div>
+    </form>
+    <details id="aiSection" hidden>
+      <summary>Extract from an alert with local AI</summary>
+      <p class="hint" id="modelName"></p>
+      <form data-submit="extract">
+        <label>Alert text <textarea name="alert" rows="5" required maxlength="14000"></textarea></label>
+        <button class="secondary">Extract for review</button>
+      </form>
+    </details>
+  </template>
+</body>
+</html>
