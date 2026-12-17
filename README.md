@@ -98,9 +98,27 @@ There is no scraping, inbox access, automatic booking, payment handling or calen
 
 ### Optional alert extraction
 
-If you already have Ollama and a suitable local model, run `python app.py --ollama-model YOUR_MODEL --open`. In **Import**, open **Extract from an alert with local AI**. Only the alert you submit is passed as source text to the Ollama service at `127.0.0.1:11434`. Check that your chosen model runs locally. Model configuration can affect where text is processed.
+The default launcher starts RoomAgent with AI off. To try the configuration tested on Windows, install and start [Ollama](https://ollama.com/download), then run these commands in the RoomAgent folder. The first command downloads [Qwen2.5 1.5B](https://ollama.com/library/qwen2.5:1.5b) once. Allow about 1 GB for the model in addition to Ollama itself.
 
-The result replaces the import text for editing. Review every field, especially the rent period and whether bills are included. You must separately choose **Import listings** to save it. The automated tests use simulated model responses.
+```sh
+ollama pull qwen2.5:1.5b
+python app.py --ollama-model qwen2.5:1.5b --open
+```
+
+On Windows you can use `py -3` in place of `python`. On macOS and Linux you may need `python3`. Stop any other RoomAgent instance before starting this one. Use the second command each time you want AI enabled.
+
+1. Choose **Import** and paste this fictional example into **Alert text**.
+
+   > Garden room in Trinity. Rent £120 per week. Extra bills £25 per month. Deposit £500. Commute 18 minutes. https://example.org/rooms/Garden
+
+2. Choose **Extract for review**. The first request can take a few minutes. **Stop waiting** returns control to you without saving, although Ollama may finish in the background.
+3. Check the preview against the alert. The rent should be 120 weekly, with monthly bills of 25. Correct any mistakes. Choose **Import listings** only if you want to save the room. This example would cost £545 per month. Imported examples are saved as ordinary rooms.
+
+For best results use one short English listing at a time, with a price followed by a period such as £120 per week, £520 pcm or £520/month. Put separate listings on separate lines. The app rejects unclear rates, removes unsupported links and can leave unverified optional fields blank. Unusual formats, other languages and ambiguous costs may need manual entry. Always check the output, including the title and area.
+
+RoomAgent sends alert text to the Ollama service at `127.0.0.1:11434`. Use a locally installed model that supports [structured output](https://docs.ollama.com/capabilities/structured-outputs). Check your model configuration before submitting private text. If the model is missing, use `ollama list` to check the exact name. If the service is unavailable, start Ollama, or run `ollama serve` in another terminal.
+
+To check your setup without editing a workspace, run `python check_ollama.py`. This optional check calls your local model with fictional text. The regular test suite works offline with simulated model responses.
 
 ## Accessibility and contributions
 

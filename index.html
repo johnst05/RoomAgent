@@ -96,7 +96,7 @@
     </section>
   </main>
   <footer class="shell">
-    <span>RoomAgent 0.2.0</span>
+    <span>RoomAgent 0.2.1</span>
     <span>Stored on this device. No automatic messages or bookings.</span>
     <button class="plain" data-action="privacy">Data &amp; privacy</button>
   </footer>
@@ -144,6 +144,15 @@
   </template>
 
   <template id="importForm">
+    <details id="aiSection" hidden open>
+      <summary>Extract from an alert with local AI</summary>
+      <p class="hint" id="modelName"></p>
+      <form data-submit="extract">
+        <label>Alert text <textarea name="alert" rows="4" required maxlength="14000" placeholder="Garden room in Trinity. £120 per week. Bills £25 per month."></textarea></label>
+        <button class="secondary">Extract for review</button>
+        <button type="button" class="secondary" id="stopWaiting" hidden>Stop waiting</button>
+      </form>
+    </details>
     <form data-submit="import">
       <label>Choose a CSV or JSON file (optional) <input type="file" id="fileInput" accept=".json,.csv,application/json,text/csv"></label>
       <label>Format <select name="format"><option value="csv">CSV</option><option value="json">JSON</option></select></label>
@@ -157,14 +166,6 @@ Loft,North End,500,monthly,0,18,,,Top floor</pre>
       </details>
       <div class="controls"><button>Import listings</button></div>
     </form>
-    <details id="aiSection" hidden>
-      <summary>Extract from an alert with local AI</summary>
-      <p class="hint" id="modelName"></p>
-      <form data-submit="extract">
-        <label>Alert text <textarea name="alert" rows="5" required maxlength="14000"></textarea></label>
-        <button class="secondary">Extract for review</button>
-      </form>
-    </details>
   </template>
 </body>
 </html>

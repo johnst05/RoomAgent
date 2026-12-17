@@ -52,9 +52,9 @@ function feedback(message = "", error = false) {
   if (message && !error && !editor.open) timer = setTimeout(() => { info.textContent = ""; }, 5500);
 }
 
-async function request(action, data) {
+async function request(action, data, signal) {
   const options = action === "state" ? {} : {
-    method: "POST",
+    method: "POST", signal,
     headers: {
       "Content-Type": "application/json", "X-RoomAgent": "local-v1",
       "X-Workspace-Revision": state.revision
@@ -65,7 +65,8 @@ async function request(action, data) {
   try {
     response = await fetch("/api/" + action, options);
     result = await response.json();
-  } catch {
+  } catch (error) {
+    if (error.name === "AbortError") throw error;
     throw new Error("Cannot reach RoomAgent. Check the server, then reload to see what was saved.");
   }
   if (!response.ok) throw new Error(result.error || "Could not complete that action.");
@@ -254,7 +255,7 @@ function restoreFocus() {
 function openImport() {
   openEditor("Import listings", $("importForm").innerHTML);
   $("aiSection").hidden = !state.ai_model;
-  $("modelName").textContent = `Alert text goes to the configured Ollama model (${state.ai_model}). Check its privacy settings. Results replace the text above for your review.`;
+  $("modelName").textContent = `Uses Ollama (${state.ai_model}). Check your model runs locally. Include a price and period for each room. Put separate rooms on separate lines. Review the result below before importing.`;
   const input = $("fileInput");
   input.onchange = async () => {
     const file = input.files[0];
@@ -357,19 +358,31 @@ const questions = {
 async function perform(action, data = {}) {
   if (saving) return;
   saving = true;
-  feedback(action === "extract" ? "Extracting locally…" : "");
-  const buttons = [...editor.querySelectorAll("button")];
+  const controller = action === "extract" ? new AbortController() : null;
+  feedback(controller ? "Extracting locally… The first use may take a few minutes." : "");
+  const buttons = [...editor.querySelectorAll("button:not(#stopWaiting)")];
   buttons.forEach(b => { b.disabled = true; });
+  if (controller) {
+    $("stopWaiting").hidden = false;
+    $("stopWaiting").onclick = () => controller.abort();
+    $("stopWaiting").focus();
+    editor.querySelectorAll("textarea").forEach(t => { t.readOnly = true; });
+    $("fileInput").disabled = true;
+  }
   try {
-    const result = await request(action, data);
+    const result = await request(action, data, controller?.signal);
     if (action === "extract") {
       const form = $("body").querySelector('[data-submit="import"]');
       form.elements.input.value = JSON.stringify(result.rows, null, 2);
       form.elements.format.value = "json";
       $("fileInput").value = "";
       $("aiSection").open = false;
-      feedback("Check every field before importing. The model may make mistakes.");
-      form.elements.input.focus();
+      feedback("Compare the result with the alert. Check costs, missing details and links before importing.");
+      form.elements.input.setSelectionRange(0, 0);
+      form.elements.input.scrollTop = 0;
+      form.elements.input.focus({ preventScroll: true });
+      editor.scrollTop = 0;
+      form.elements.input.scrollIntoView({ block: "nearest" });
       return;
     }
     state = result.state;
@@ -384,8 +397,19 @@ async function perform(action, data = {}) {
     }
     feedback(result.message);
   } catch (error) {
-    feedback(error.message, true);
+    if (error.name === "AbortError") {
+      feedback("Stopped waiting. Nothing was imported. Ollama may still be finishing the request.");
+      editor.querySelector('[name="alert"]').focus();
+    } else {
+      feedback(error.message, true);
+    }
   } finally {
+    if (controller) {
+      $("stopWaiting").hidden = true;
+      $("stopWaiting").onclick = null;
+      editor.querySelectorAll("textarea").forEach(t => { t.readOnly = false; });
+      $("fileInput").disabled = false;
+    }
     buttons.forEach(b => { b.disabled = false; });
     saving = false;
   }
@@ -450,6 +474,8 @@ editor.addEventListener("submit", event => {
   const form = event.target;
   const data = Object.fromEntries(new FormData(form));
   const action = form.dataset.submit;
+  if (action === "extract" && editor.querySelector('[name="input"]').value.trim() &&
+      !confirm("Replace the import preview with a new extraction?")) return;
   if (form.dataset.id) data.id = form.dataset.id;
   if ("confirmed" in data) data.confirmed = true;
   if (action === "preferences" && state.listings.length && data.currency !== state.preferences.currency &&

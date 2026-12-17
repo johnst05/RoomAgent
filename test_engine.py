@@ -2,6 +2,7 @@
 
 import json
 import unittest
+from urllib.error import HTTPError, URLError
 from datetime import datetime, timezone
 from unittest.mock import patch
 from zoneinfo import ZoneInfoNotFoundError
@@ -162,6 +163,8 @@ class AppointmentTests(unittest.TestCase):
 
 
 class ExtractionTests(unittest.TestCase):
+    alert = "Flat in Town. £300.75 per month. Commute 15 minutes."
+
     @patch("engine.build_opener")
     def test_local_extraction_returns_only_reviewable_fields(self, opener):
         row = {
@@ -171,7 +174,7 @@ class ExtractionTests(unittest.TestCase):
         reply = opener.return_value.open.return_value.__enter__.return_value
         result = {"listings": [row]}
         reply.read.return_value = json.dumps({"response": json.dumps(result)}).encode()
-        extracted = ai_extract("Fictional alert", "demo")
+        extracted = ai_extract(self.alert, "demo")
         request = opener.return_value.open.call_args.args[0]
         self.assertEqual(request.full_url, "http://127.0.0.1:11434/api/generate")
         self.assertIsInstance(opener.call_args.args[1], NoRedirect)
@@ -185,7 +188,62 @@ class ExtractionTests(unittest.TestCase):
             bad = json.dumps({"listings": [invalid]})
             reply.read.return_value = json.dumps({"response": bad}).encode()
             with self.subTest(row=invalid), self.assertRaises(Invalid):
-                ai_extract("Fictional alert", "demo")
+                ai_extract(self.alert, "demo")
+
+    @patch("engine.build_opener")
+    def test_missing_price_or_period_skips_model(self, opener):
+        for alert in ("Price on request", "Rent £460", "Visit at 2pm", "Deposit £100. Bills £40 pcm."):
+            with self.assertRaisesRegex(Invalid, "rent and period"):
+                ai_extract(alert, "demo")
+        opener.assert_not_called()
+
+    @patch("engine.build_opener")
+    def test_check_facts_against_alert(self, opener):
+        row = dict(title="Flat", rent=485, period="monthly", area="Town", bills=485,
+                   deposit=500, commute=0, url="https://example.org/invented", notes="unverified")
+        reply = opener.return_value.open.return_value.__enter__.return_value
+        reply.read.return_value = json.dumps({"response": json.dumps({"listings": [row]})}).encode()
+        for ending, cost in [
+            ("Ask for bills", None), ("Bills £485 weekly", None),
+            ("All bills included", 0), ("Not all bills included", None),
+            ("Bills included?", None), ("Monthly bills £485", 485),
+        ]:
+            with self.subTest(ending=ending):
+                extracted = ai_extract("Flat in Town. £485 pcm. " + ending, "demo")[0]
+                self.assertEqual(extracted, dict(row, bills=cost, url="", notes="", deposit=None, commute=None))
+        for alert in ("£485 per week", "£495 monthly", "£485 pcm and £210 weekly"):
+            with self.assertRaisesRegex(Invalid, "verify rent"):
+                ai_extract(alert, "demo")
+
+    @patch("engine.build_opener")
+    def test_two_rooms_keep_separate_facts(self, opener):
+        row = dict(title="Flat", area="Town", rent=120, period="weekly", bills=None, deposit=500,
+                   commute=18, url="https://example.org/A", notes="")
+        second = dict(row, rent=535, period="monthly")
+        reply = opener.return_value.open.return_value.__enter__.return_value
+        reply.read.return_value = json.dumps({"response": json.dumps({"listings": [row, second]})}).encode()
+        text = ("Town flat £120/week. Bills included. Deposit £500. 18 min commute. https://example.org/A\n"
+                "Town flat £535 pcm. Ask for details.")
+        result = ai_extract(text, "demo")
+        self.assertEqual(result, [dict(row, bills=0), dict(second, deposit=None, commute=None, url="")])
+
+    @patch("engine.build_opener")
+    def test_service_errors_are_actionable(self, opener):
+        for exc, hint in (
+            (TimeoutError(), "timed out"),
+            (URLError(ConnectionRefusedError()), "Cannot reach"),
+            (HTTPError("http://localhost", 404, "", {}, None), "ollama list"),
+        ):
+            opener.return_value.open.side_effect = exc
+            with self.assertRaisesRegex(Invalid, hint):
+                ai_extract(self.alert, "demo")
+
+    @patch("engine.build_opener")
+    def test_no_partial_extraction(self, opener):
+        reply = opener.return_value.open.return_value.__enter__.return_value
+        reply.read.return_value = b'{"response":"{}","done_reason":"length"}'
+        with self.assertRaisesRegex(Invalid, "before finishing"):
+            ai_extract(self.alert, "demo")
 
 
 if __name__ == "__main__":

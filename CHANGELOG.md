@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1
+
+- Tested optional extraction on Windows with Ollama 0.40.22 and Qwen2.5 1.5B. Added a repeatable check with fictional data.
+- Check rent and period against the alert. Remove unsupported links and leave uncertain bills, deposits and commute times unknown. Review remains mandatory before import.
+- Allow up to four minutes for a response on slow starts. Explain missing models, connection failures and timeouts separately. Users can stop waiting without saving anything.
+- Put AI extraction at the top of Import when enabled. Ask before replacing existing preview text.
+
 ## 0.2.0
 
 ### Using RoomAgent

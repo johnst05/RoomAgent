@@ -45,8 +45,12 @@ def handler(store, model):
             )
             if attachment:
                 self.send_header("Content-Disposition", f'attachment; filename="{attachment}"')
-            self.end_headers()
-            self.wfile.write(body)
+            try:
+                self.end_headers()
+                self.wfile.write(body)
+            except ConnectionError:
+                # The browser may have stopped waiting for a slow extraction.
+                self.close_connection = True
 
         def local_request(self):
             port = self.server.server_port
